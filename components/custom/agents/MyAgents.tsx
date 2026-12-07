@@ -25,7 +25,7 @@ const MyAgents = () => {
     const [openEditAgentSheet, setOpenEditAgentSheet] = useState(false);
     const [selectedEditAgent, setSelectedEditAgent] = useState<NewCreatedAgent | null>(null);
     const [openChatDrawer, setOpenChatDrawer] = useState(false);
-    const [disable, setDisable] = useState<boolean>(false);
+
     useEffect(() => {
         fetchAllAgents();
     }, [myAgents])
@@ -66,11 +66,11 @@ const MyAgents = () => {
                 title: result?.data?.message,
             });
         }
-        setDisable(true);
+
     }
 
     const activeAgent = async (agentID: string, type: string) => {
-        
+
 
         const result = await axios.post('/api/agent', {
             agentID,
@@ -82,7 +82,7 @@ const MyAgents = () => {
                 title: result?.data?.message,
             });
         }
-        setDisable(false);
+
     }
     return (
         <div className='mt-5'>
@@ -90,7 +90,7 @@ const MyAgents = () => {
             <p className='text-sm text-muted-foreground mt-1'>Run, Manage and update all the agents you're created!</p>
             <div className='grid grid-cols-2 2xl:grid-cols-3 gap-5 mt-5'>
                 {myAgents?.map((agent, index) => (
-                    <div className='p-3 border rounded-2xl' key={index}>
+                    <div className='p-3 border rounded-2xl' key={agent.agentId}>
                         <div className='flex justify-between items-center'>
                             <img src={agent?.agentImage} alt={agent?.name}
                                 width={30}
@@ -138,19 +138,20 @@ const MyAgents = () => {
                             </div>
                             <Separator className={'my-3'} />
                             <div className='flex gap-2 w-full'>
+                                {agent.status == "deactive" ? (
+                                    <Button
+                                        onClick={() => activeAgent(agent.agentId, "active")}
+                                        variant={'outline'}
+                                        className={'bg-slate-700 flex-1 text-white mt-2'}>
+                                        Run Agent
+                                    </Button>
 
-                                <Button
-                                    onClick={() => activeAgent(agent.agentId, "active")}
-                                    variant={'outline'}
-                                    className={'bg-slate-700 flex-1 text-white mt-2'}>
-                                    Run Agent
-                                </Button>
-                                <Button
+                                ) : (<Button
                                     onClick={() => { setOpenChatDrawer(true), setSelectedEditAgent(agent) }}
-                                    disabled={disable}
                                     className={'bg-purple-700 flex-1 mt-2'}>
                                     Chat With Agent
-                                </Button>
+                                </Button>)}
+
                             </div>
                         </div>
                     </div>
