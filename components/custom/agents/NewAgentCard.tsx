@@ -51,8 +51,6 @@ const NewAgentCard = ({ newCreatedAgent, setUpdatedAgent }: AgentCreated) => {
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuGroup>
-              <DropdownMenuItem><Play size={16} /> Run Now</DropdownMenuItem>
-              <DropdownMenuItem><Pause /> Pause</DropdownMenuItem>
               <DropdownMenuItem>
                 <Pencil /> Edit Agent
               </DropdownMenuItem>

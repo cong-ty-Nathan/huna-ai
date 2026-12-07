@@ -16,6 +16,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import AgentEditSheet from './AgentEditSheet';
 import AgentChatDrawer from './AgentChatDrawer';
+import { toast } from '@/components/ui/toast';
+import { resetCurrentSpan } from '@openai/agents';
 
 
 const MyAgents = () => {
@@ -23,16 +25,64 @@ const MyAgents = () => {
     const [openEditAgentSheet, setOpenEditAgentSheet] = useState(false);
     const [selectedEditAgent, setSelectedEditAgent] = useState<NewCreatedAgent | null>(null);
     const [openChatDrawer, setOpenChatDrawer] = useState(false);
+    const [disable, setDisable] = useState<boolean>(false);
     useEffect(() => {
         fetchAllAgents();
-    }, [])
+    }, [myAgents])
 
     const fetchAllAgents = async () => {
         const result = await axios.get('/api/agent/configurate');
-
         setMyAgents(result.data);
+    }
+    const deleteAgent = async (agentID: string) => {
+        const result = await axios.delete('/api/agent', {
+            data: {
+                agentID: agentID
+            }
+        });
+        if (result?.data?.status == 200) {
+            toast.add({
+                type: 'success',
+                title: result?.data?.message,
+            });
+            return;
+        } else {
+            toast.add({
+                type: 'error',
+                title: result?.data?.message,
+            });
+            return;
+        }
+    }
 
+    const deactiveAgent = async (agentID: string, type: string) => {
+        const result = await axios.post('/api/agent', {
+            agentID,
+            type: type
+        });
+        if (result?.data?.status == 200) {
+            toast.add({
+                type: 'success',
+                title: result?.data?.message,
+            });
+        }
+        setDisable(true);
+    }
 
+    const activeAgent = async (agentID: string, type: string) => {
+        
+
+        const result = await axios.post('/api/agent', {
+            agentID,
+            type: type
+        });
+        if (result?.data?.status == 200) {
+            toast.add({
+                type: 'success',
+                title: result?.data?.message,
+            });
+        }
+        setDisable(false);
     }
     return (
         <div className='mt-5'>
@@ -56,15 +106,15 @@ const MyAgents = () => {
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
                                         <DropdownMenuGroup>
-                                            <DropdownMenuItem><Play size={16} /> Run Now</DropdownMenuItem>
-                                            <DropdownMenuItem><Pause /> Pause</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => activeAgent(agent.agentId, "active")}><Play size={16} /> Run Now</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => deactiveAgent(agent.agentId, "deactive")}><Pause /> Pause</DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => { setOpenEditAgentSheet(true), setSelectedEditAgent(agent) }}>
                                                 <Pencil /> Edit Agent
                                             </DropdownMenuItem>
                                         </DropdownMenuGroup>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuGroup>
-                                            <DropdownMenuItem variant={'destructive'}><Trash /> Delete Agent</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => deleteAgent(agent.agentId)} variant={'destructive'}><Trash /> Delete Agent</DropdownMenuItem>
                                         </DropdownMenuGroup>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -88,9 +138,16 @@ const MyAgents = () => {
                             </div>
                             <Separator className={'my-3'} />
                             <div className='flex gap-2 w-full'>
-                                <Button variant={'outline'} className={' flex-1 mt-2'}>Run Agent</Button>
+
+                                <Button
+                                    onClick={() => activeAgent(agent.agentId, "active")}
+                                    variant={'outline'}
+                                    className={'bg-slate-700 flex-1 text-white mt-2'}>
+                                    Run Agent
+                                </Button>
                                 <Button
                                     onClick={() => { setOpenChatDrawer(true), setSelectedEditAgent(agent) }}
+                                    disabled={disable}
                                     className={'bg-purple-700 flex-1 mt-2'}>
                                     Chat With Agent
                                 </Button>

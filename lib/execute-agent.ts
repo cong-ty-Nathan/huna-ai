@@ -14,7 +14,7 @@ export async function executeAgent({
     userEmail: string,
     input: string,
 }) {
-    if(agentConfig.status.toLowerCase() !== "active") {
+    if ((agentConfig.status ?? "").toLowerCase() !== "active") {
         throw new Error("Agent is not active. Please activate the agent before executing.");
     }
 

@@ -3,7 +3,7 @@ import { AgentConfig, AgentRun, db, users } from "@/db";
 
 import { executeAgent } from "@/lib/execute-agent";
 import { getTaskCreditCost } from "@/lib/credits";
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import { inngest } from "./client";
 import { calculateNextDailyRun } from "@/lib/schedule-agent";
 
@@ -32,6 +32,10 @@ export const ProcessScheduledAgent = inngest.createFunction(
                     and(
                         eq(AgentRun.status, "scheduled"),
                         lte(AgentRun.scheduledFor, now),
+                        or(
+                            eq(AgentConfig.status, "active"),
+                            isNull(AgentConfig.status),
+                        ),
                     ),
                 )
                 .orderBy(asc(AgentRun.scheduledFor))
@@ -194,16 +198,31 @@ export const ProcessScheduledAgent = inngest.createFunction(
                             after: new Date(run.scheduledFor),
                         });
 
-                        await db
-                            .insert(AgentRun)
-                            .values({
-                                agentId: run.agentId,
-                                userEmail: run.userEmail,
-                                scheduledFor: nextRun,
-                                timezone,
-                                status: "scheduled",
-                            })
-                            .onConflictDoNothing();
+                        await db.transaction(async (tx) => {
+                            const [currentAgent] = await tx
+                                .select({ status: AgentConfig.status })
+                                .from(AgentConfig)
+                                .where(eq(AgentConfig.agentId, run.agentId))
+                                .for("update");
+
+                            if (
+                                !currentAgent ||
+                                (currentAgent.status ?? "active").toLowerCase() !== "active"
+                            ) {
+                                return;
+                            }
+
+                            await tx
+                                .insert(AgentRun)
+                                .values({
+                                    agentId: run.agentId,
+                                    userEmail: run.userEmail,
+                                    scheduledFor: nextRun,
+                                    timezone,
+                                    status: "scheduled",
+                                })
+                                .onConflictDoNothing();
+                        });
                     });
                 }
 
